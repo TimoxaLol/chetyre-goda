@@ -73,16 +73,18 @@ jobs:
           echo "chunk ${{ matrix.chunk }}: frames [$START, $END) = $((END - START)) frames"
       - name: Render frames (SwiftShader WebGL, 1080x1920 JPEG 0.95) + per-frame timing
         run: |
-          node render.mjs ${{ steps.plan.outputs.start }} ${{ steps.plan.outputs.end }} frames c${{ matrix.chunk }}.timing
+          C=$(printf 'c%02d' ${{ matrix.chunk }})
+          echo "CHUNK_NAME=$C" >> "$GITHUB_ENV"
+          node render.mjs ${{ steps.plan.outputs.start }} ${{ steps.plan.outputs.end }} frames "$C.timing"
       - name: Encode chunk (2-pass x264 slow at the final bitrate, parallel across runners)
         run: |
-          bin/pipeline encode frames pipeline/pipeline.cfg c${{ matrix.chunk }}.mp4 $(( ${{ steps.plan.outputs.end }} - ${{ steps.plan.outputs.start }} ))
+          bin/pipeline encode frames pipeline/pipeline.cfg "$CHUNK_NAME.mp4" $(( ${{ steps.plan.outputs.end }} - ${{ steps.plan.outputs.start }} ))
       - uses: actions/upload-artifact@v4
         with:
-          name: c${{ matrix.chunk }}
+          name: chunk-${{ matrix.chunk }}
           path: |
-            c${{ matrix.chunk }}.mp4
-            c${{ matrix.chunk }}.timing
+            c*.mp4
+            c*.timing
           retention-days: 3
 
   assemble:
@@ -97,7 +99,7 @@ jobs:
           browser: 'false'
       - uses: actions/download-artifact@v4
         with:
-          pattern: c*
+          pattern: chunk-*
           path: chunks
           merge-multiple: true
       - name: Assemble final MP4 (C++ verify chunks, concat copy, mux voice+SFX, size/frames check)
