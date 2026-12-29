@@ -29,22 +29,12 @@ runs:
       if: inputs.browser == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
       shell: bash
       run: npx playwright-core install chromium
-    - name: Cache static ffmpeg + ffprobe
-      id: ff-cache
-      uses: actions/cache@v4
-      with:
-        path: ~/.local/bin/ffmpeg-static
-        key: ffmpeg-static-7.0.2-amd64-v1
-    - name: Install static ffmpeg + ffprobe
-      if: steps.ff-cache.outputs.cache-hit != 'true'
+    - name: Install ffmpeg + ffprobe
       shell: bash
       run: |
-        mkdir -p "$HOME/.local/bin/ffmpeg-static" /tmp/ffdl
-        curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ffdl/ff.tar.xz
-        tar -xJf /tmp/ffdl/ff.tar.xz -C /tmp/ffdl
-        install -m755 /tmp/ffdl/ffmpeg-*-amd64-static/ffmpeg /tmp/ffdl/ffmpeg-*-amd64-static/ffprobe "$HOME/.local/bin/ffmpeg-static/"
-    - name: Add static ffmpeg to PATH
-      shell: bash
-      run: |
-        echo "$HOME/.local/bin/ffmpeg-static" >> "$GITHUB_PATH"
-        "$HOME/.local/bin/ffmpeg-static/ffmpeg" -version | head -1
+        if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        fi
+        ffmpeg -version | head -1
+        ffprobe -version | head -1
