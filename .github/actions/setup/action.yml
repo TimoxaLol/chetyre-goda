@@ -1,0 +1,50 @@
+name: Pipeline toolchain
+description: Build the C++ pipeline binary, install node deps, cached Playwright Chromium and cached static ffmpeg/ffprobe
+inputs:
+  browser:
+    description: 'install npm deps + Playwright Chromium (needed by qa and render jobs)'
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Build C++ pipeline (tools/pipeline.cpp)
+      shell: bash
+      run: |
+        mkdir -p bin
+        g++ -O2 -std=c++17 -o bin/pipeline tools/pipeline.cpp
+        bin/pipeline selftest
+    - name: Node dependencies
+      if: inputs.browser == 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund
+    - name: Cache Playwright Chromium
+      if: inputs.browser == 'true'
+      id: pw-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-chromium-1.50.1-v1
+    - name: Install Playwright Chromium
+      if: inputs.browser == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright-core install chromium
+    - name: Cache static ffmpeg + ffprobe
+      id: ff-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/bin/ffmpeg-static
+        key: ffmpeg-static-7.0.2-amd64-v1
+    - name: Install static ffmpeg + ffprobe
+      if: steps.ff-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.local/bin/ffmpeg-static" /tmp/ffdl
+        curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ffdl/ff.tar.xz
+        tar -xJf /tmp/ffdl/ff.tar.xz -C /tmp/ffdl
+        install -m755 /tmp/ffdl/ffmpeg-*-amd64-static/ffmpeg /tmp/ffdl/ffmpeg-*-amd64-static/ffprobe "$HOME/.local/bin/ffmpeg-static/"
+    - name: Add static ffmpeg to PATH
+      shell: bash
+      run: |
+        echo "$HOME/.local/bin/ffmpeg-static" >> "$GITHUB_PATH"
+        "$HOME/.local/bin/ffmpeg-static/ffmpeg" -version | head -1
