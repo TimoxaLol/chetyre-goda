@@ -29,38 +29,17 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 const errs = [];
-let curF = -1;
-page.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE ERR @frame', curF, ':', m.text()); } });
-await page.addInitScript(() => {
-  const info = (x) => {
-    if (x == null) return String(x) + ':' + typeof x;
-    if (typeof x === 'number') return '#' + x;
-    try {
-      const cn = x.constructor ? x.constructor.name : typeof x;
-      return cn + '{' + Object.prototype.toString.call(x) + '} w=' + (x.width ?? x.videoWidth ?? '?') + ' h=' + (x.height ?? x.videoHeight ?? '?') + (x.tagName ? ' tag=' + x.tagName : '') + (x.data ? ' data=' + (x.data.length ?? '?') : '');
-    } catch (e) { return 'err-info:' + e; }
-  };
-  for (const fn of ['texSubImage2D', 'texImage2D']) {
-    const orig = WebGL2RenderingContext.prototype[fn];
-    WebGL2RenderingContext.prototype[fn] = function (...a) {
-      try { return orig.apply(this, a); } catch (e) {
-        console.error('DBG ' + fn + ' fail err=' + e + ' args=[' + a.map(info).join(', ') + ']');
-        throw e;
-      }
-    };
-  }
-});
+page.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE ERR:', m.text()); } });
 page.on('pageerror', e => { errs.push(String(e)); console.log('PAGE ERR:', String(e)); });
 await page.goto(`http://127.0.0.1:${port}/index.html?qa=1`, { waitUntil: 'load' });
 try { await page.waitForFunction(() => window.__READY__ === true, null, { timeout: 600000 }); }
 catch (e) { throw new Error('startup failed: ' + (errs.join(' | ') || String(e))); }
 fs.mkdirSync('preview', { recursive: true });
 const meta = await page.evaluate(() => ({ choiceStart: window.__DBG__.CHOICE_START ?? window.__DBG__.TOTAL, caps: window.__DBG__.CAPS }));
-const frames = [37, 93, 220, 272, 402, 489, 552, 700, 765, 941, 1057, 1131, 1286, 1334, 1466, 1557, 1613, 1751, 1817, 1961, 2013, 2144, 2216, 2259, 2375, 2442, 2583, 2628, 2733, 2778, 2900, 2993, 3063, 3239, 3354, 3446, 3498, 3628, 3693, 3838, 3893, 4026, 4089, 4238, 4340, 4457, 4565, 4641];
+const frames = [37, 93, 220, 272, 402, 489, 552, 630, 700, 765, 941, 1057, 1131, 1286, 1334, 1466, 1557, 1613, 1751, 1817, 1961, 2013, 2144, 2216, 2259, 2375, 2442, 2583, 2628, 2733, 2765, 2875, 2900, 2993, 3063, 3239, 3354, 3446, 3498, 3628, 3693, 3838, 3893, 4026, 4060, 4089, 4238, 4340, 4457, 4565, 4641];
 const problems = [];
 let checkedCaps = 0;
 for (const f of frames) {
-  curF = f; console.log('QA FRAME', f);
   const r = await page.evaluate(async n => {
     await window.renderFrame(n);
     const c = document.getElementById('c');

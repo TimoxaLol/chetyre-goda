@@ -120,7 +120,7 @@ export function makeCemetery() {
   const bNeck = cyl(0.021, 0.022, 0.09, 14, glassMat); bNeck.position.y = 0.315; bottle.add(bNeck);
   const bCap = cyl(0.024, 0.024, 0.022, 14, std('#c9a24a', 0.3, 0.85)); bCap.position.y = 0.37; bottle.add(bCap);
   const lblC = cvs(128, 128); const lg = lblC[1]; lg.fillStyle = '#e8dcc0'; lg.fillRect(14, 14, 100, 100); lg.fillStyle = '#7a2a22'; lg.font = FONT(22, 900); lg.textAlign = 'center'; lg.fillText('ГОРЬКАЯ', 64, 52); lg.fillStyle = 'rgba(40,30,20,0.6)'; lg.fillRect(26, 70, 76, 5); lg.fillRect(34, 84, 60, 5);
-  const bLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.0535, 0.056, 0.15, 18, 1, true, -0.85, 1.7), new THREE.MeshStandardMaterial({ map: mkTex(lblC, { repeat: false }), roughness: 0.8 })); bLabel.position.y = 0.1; bLabel.rotation.y = 0.25; bottle.add(bLabel);
+  const bLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.0535, 0.056, 0.15, 18, 1, true, -0.85, 1.7), new THREE.MeshStandardMaterial({ map: mkTex(lblC[0], { repeat: false }), roughness: 0.8 })); bLabel.position.y = 0.1; bLabel.rotation.y = 0.25; bottle.add(bLabel);
   bottle.position.set(0.38, 0.09, -0.64); bottle.rotation.y = -0.5; bottle.visible = false; g.add(bottle);
 
   // ---- iron fence + wall + far silhouettes ----

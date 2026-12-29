@@ -323,10 +323,15 @@ export function makeHome() {
   const pil = sph(0.2, 14, 10, std('#d8a24a', 0.9)); pil.scale.set(1.2, 0.9, 0.55); pil.position.set(-0.82, 0.72, -0.08); pil.rotation.z = 0.25; sofa.add(pil);
   const plaid = box(0.5, 0.06, 0.86, canvasMat('home_plaid', 128, 128, (cg) => { cg.fillStyle = '#a84a2e'; cg.fillRect(0, 0, 128, 128); cg.strokeStyle = 'rgba(240,220,180,0.7)'; cg.lineWidth = 4; for (let i = -128; i < 256; i += 26) { cg.beginPath(); cg.moveTo(i, 0); cg.lineTo(i + 128, 128); cg.stroke(); cg.beginPath(); cg.moveTo(i + 128, 0); cg.lineTo(i, 128); cg.stroke(); } }, { roughness: 0.95, env: 0.15 })); plaid.position.set(0.62, 0.66, 0.1); plaid.rotation.z = 0.08; sofa.add(plaid);
   sofa.position.set(-1.15, 0, -2.16); g.add(sofa);
-  // blanket for the sick-sister beat (draped over the sofa seat)
-  const blanket = box(0.78, 0.1, 0.78, canvasMat('home_blanket', 128, 128, (cg) => { cg.fillStyle = '#c9a24a'; cg.fillRect(0, 0, 128, 128); cg.fillStyle = 'rgba(140,60,40,0.7)'; for (let y = 0; y < 128; y += 32) cg.fillRect(0, y, 128, 8); cg.fillStyle = 'rgba(250,240,210,0.6)'; for (let x = 0; x < 128; x += 32) cg.fillRect(x, 0, 5, 128); }, { roughness: 0.95, env: 0.15 })); blanket.position.set(-0.15, 0.66, 0.16); blanket.visible = false; g.add(blanket);
-  // white pillow for the sick beat
-  const sickPil = sph(0.22, 14, 10, std('#f2eee2', 0.9)); sickPil.scale.set(1.2, 0.75, 0.5); sickPil.position.set(-0.70, 0.78, 0.08); sickPil.rotation.z = 0.3; sickPil.visible = false; g.add(sickPil);
+  // blanket for the sick-sister beat: a plaid folded on the left sofa cushion with a short drape
+  // over the cushion edge, plus a white pillow propped on the left armrest behind her.
+  const blanketMat = canvasMat('home_blanket', 128, 128, (cg) => { cg.fillStyle = '#c9a24a'; cg.fillRect(0, 0, 128, 128); cg.fillStyle = 'rgba(140,60,40,0.7)'; for (let y = 0; y < 128; y += 32) cg.fillRect(0, y, 128, 8); cg.fillStyle = 'rgba(250,240,210,0.6)'; for (let x = 0; x < 128; x += 32) cg.fillRect(x, 0, 5, 128); }, { roughness: 0.95, env: 0.15 });
+  const blanket = grp();
+  const blTop = box(0.86, 0.055, 0.8, blanketMat); blTop.position.set(0, 0, 0); blTop.rotation.y = 0.04; blanket.add(blTop);
+  const blFront = box(0.86, 0.27, 0.04, blanketMat); blFront.position.set(0, -0.16, 0.385); blFront.rotation.x = -0.04; blanket.add(blFront);
+  blanket.position.set(-1.6, 0.655, -2.07); blanket.visible = false; g.add(blanket);
+  // white pillow for the sick beat (propped on the left armrest, behind the sister)
+  const sickPil = sph(0.2, 14, 10, std('#f2eee2', 0.9)); sickPil.scale.set(1.1, 0.85, 0.45); sickPil.position.set(-1.88, 0.84, -2.2); sickPil.rotation.z = -0.35; sickPil.visible = false; g.add(sickPil);
 
   // ---- grandpa's armchair ----
   const armM = canvasMat('home_armchair', 256, 256, fabricTex('arm'), { rx: 2, ry: 2, roughness: 0.9, normalStrength: 1.4, env: 0.25 });
