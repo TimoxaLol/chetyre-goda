@@ -29,7 +29,25 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 const errs = [];
-page.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE ERR:', m.text()); } });
+let curF = -1;
+page.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE ERR @frame', curF, ':', m.text()); } });
+await page.addInitScript(() => {
+  for (const fn of ['texSubImage2D', 'texImage2D']) {
+    const orig = WebGL2RenderingContext.prototype[fn];
+    WebGL2RenderingContext.prototype[fn] = function (...a) {
+      try { return orig.apply(this, a); } catch (e) {
+        const last = a[a.length - 1];
+        console.log('DBG ' + fn + ' fail args=' + a.map(x => {
+          if (x == null) return String(x);
+          if (typeof x === 'number') return '#' + x;
+          const cn = x.constructor ? x.constructor.name : typeof x;
+          return cn + '[' + (x.width ?? x.videoWidth ?? '?') + 'x' + (x.height ?? x.videoHeight ?? '?') + ']' + (x.tagName ? ' tag=' + x.tagName : '');
+        }).join(', ') + ' err=' + e);
+        throw e;
+      }
+    };
+  }
+});
 page.on('pageerror', e => { errs.push(String(e)); console.log('PAGE ERR:', String(e)); });
 await page.goto(`http://127.0.0.1:${port}/index.html?qa=1`, { waitUntil: 'load' });
 try { await page.waitForFunction(() => window.__READY__ === true, null, { timeout: 600000 }); }
@@ -40,6 +58,7 @@ const frames = [37, 93, 220, 272, 402, 489, 552, 700, 765, 941, 1057, 1131, 1286
 const problems = [];
 let checkedCaps = 0;
 for (const f of frames) {
+  curF = f; console.log('QA FRAME', f);
   const r = await page.evaluate(async n => {
     await window.renderFrame(n);
     const c = document.getElementById('c');
