@@ -32,17 +32,19 @@ const errs = [];
 let curF = -1;
 page.on('console', m => { if (m.type() === 'error') { errs.push(m.text()); console.log('CONSOLE ERR @frame', curF, ':', m.text()); } });
 await page.addInitScript(() => {
+  const info = (x) => {
+    if (x == null) return String(x) + ':' + typeof x;
+    if (typeof x === 'number') return '#' + x;
+    try {
+      const cn = x.constructor ? x.constructor.name : typeof x;
+      return cn + '{' + Object.prototype.toString.call(x) + '} w=' + (x.width ?? x.videoWidth ?? '?') + ' h=' + (x.height ?? x.videoHeight ?? '?') + (x.tagName ? ' tag=' + x.tagName : '') + (x.data ? ' data=' + (x.data.length ?? '?') : '');
+    } catch (e) { return 'err-info:' + e; }
+  };
   for (const fn of ['texSubImage2D', 'texImage2D']) {
     const orig = WebGL2RenderingContext.prototype[fn];
     WebGL2RenderingContext.prototype[fn] = function (...a) {
       try { return orig.apply(this, a); } catch (e) {
-        const last = a[a.length - 1];
-        console.log('DBG ' + fn + ' fail args=' + a.map(x => {
-          if (x == null) return String(x);
-          if (typeof x === 'number') return '#' + x;
-          const cn = x.constructor ? x.constructor.name : typeof x;
-          return cn + '[' + (x.width ?? x.videoWidth ?? '?') + 'x' + (x.height ?? x.videoHeight ?? '?') + ']' + (x.tagName ? ' tag=' + x.tagName : '');
-        }).join(', ') + ' err=' + e);
+        console.error('DBG ' + fn + ' fail err=' + e + ' args=[' + a.map(info).join(', ') + ']');
         throw e;
       }
     };
