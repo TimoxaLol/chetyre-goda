@@ -112,7 +112,7 @@ function applyLight(shot) {
     rimL.color.set('#5a86ff'); rimL.intensity = 1.05;
     rimL.position.set(fx + 3.4, fy + 2.8, fz - 3.2); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
     pA.color.set('#ffc27a'); pA.position.set(0.0, 2.55, -0.7); pA.intensity = 16; pA.distance = 8; pA.decay = 1.6;
-    pB.color.set('#6ad8ff'); pB.position.set(1.25, 1.05, -2.15); pB.intensity = 14; pB.distance = 6; pB.decay = 1.7;
+    pB.color.set('#6ad8ff'); pB.position.set(0.52, 1.18, -2.02); pB.intensity = 10; pB.distance = 6; pB.decay = 1.8;
     ext = 6.6;
   } else if (set === 'clinic') {
     // clinic: bright cool fluorescent key, soft fill, light practical at the ceiling panel
