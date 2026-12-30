@@ -149,6 +149,12 @@ export const POSE = {
   shrug: { R: [676, 540], L: [224, 540] },
   palm:  { R: [706, 492], L: [194, 492] },
   side:  { R: [668, 618], L: [316, 648] },
+  // drinking from the bottle: right hand lifts the neck to the mouth, bottle tips (rot -0.80),
+  // the head tilts back a little and lifts (h, dy); optional channels default to rot -0.16, h/dy 0.
+  sip:   { R: [560, 428], L: [322, 642], rot: -0.80, h: -0.15, dy: -6 },
+  // cradling the child: both hands under the baby (screen-left under the head/back, right under the feet)
+  cradle:{ R: [560, 662], L: [338, 664], h: 0.03 },
+  cradleR:{ R: [548, 654], L: [350, 660], h: 0.05 },
 };
 
 // mitten hand with a thumb (draw in the forearm frame: +x points away from the elbow)
@@ -285,6 +291,14 @@ function drawLeg(g, cx, s, C) {
   g.restore();
 }
 function x0d(cx, bw) { return cx - bw; }
+
+// Seated legs (sit layout): thighs pushed forward over the cushion front, foreshortened and a
+// touch wider so the knees/boots read as coming toward the viewer instead of hanging straight down.
+function drawSeatLeg(g, cx, s, C) {
+  g.save(); g.translate(cx + s * 10, 842); g.scale(1.14, 0.72); g.translate(-cx, -800);
+  drawLeg(g, cx, s, C);
+  g.restore();
+}
 function x1d(cx, bw, ox) { return cx + bw + ox; }
 
 // ----- 2D props drawn at the hand anchor -----
@@ -373,8 +387,8 @@ function propHolo(g, H, s = 1) {
   g.fillStyle = '#ffe27a'; g.font = FONT(22, 900); g.fillText('РЕШЕНО', 0, -12);
   g.restore();
 }
-function propBottle(g, H, s = 1) {
-  g.save(); g.translate(H[0], H[1] - 6); g.scale(s, s); g.rotate(-0.16);
+function propBottle(g, H, s = 1, o = {}) {
+  g.save(); g.translate(H[0], H[1] - 6); g.scale(s, s); g.rotate(o.propRot ?? -0.16);
   g.fillStyle = '#173a2a'; g.strokeStyle = INK; g.lineWidth = 9; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(-26, -56); g.lineTo(-26, -92); g.quadraticCurveTo(-26, -108, -10, -112); g.lineTo(-10, -134); g.lineTo(10, -134); g.lineTo(10, -112); g.quadraticCurveTo(26, -108, 26, -92); g.lineTo(26, -56); g.lineTo(30, -34); g.lineTo(30, 86); g.quadraticCurveTo(30, 102, 14, 102); g.lineTo(-14, 102); g.quadraticCurveTo(-30, 102, -30, 86); g.lineTo(-30, -34); g.closePath(); g.fill();
   const bg = g.createLinearGradient(-28, 0, 28, 0); bg.addColorStop(0, 'rgba(255,255,255,0.34)'); bg.addColorStop(0.35, 'rgba(255,255,255,0.08)'); bg.addColorStop(0.7, 'rgba(0,0,0,0.18)'); bg.addColorStop(1, 'rgba(0,0,0,0.38)');
@@ -447,34 +461,54 @@ const PROPS = { bottle: propBottle, glass: propGlass, pack: propPack, cigarette:
 const MOUTH_Y = 283, MOUTH_MAX_RX = 54, MOUTH_MAX_RY = 20;
 
 function drawOpenMouth(g, cx, cy, rx, ry, teeth, arc) {
-  // dark interior; arc>0 lifts corners (grin), arc<0 drops them (fear/yell)
-  const corner = arc * Math.min(9, ry * 0.5);
+  // Natural rounded opening: gentle arch on top, deeper bowl below; arc>0 (grin / laugh) lets the
+  // mouth bowl out and drops the corners a touch, arc<0 (fear / yell) pulls it into a tall oval.
+  // Stroke width shrinks with the opening so near-closed syllables read as a thin lip line instead
+  // of a black blob, and the teeth row stays a smooth rounded strip at the top of the opening.
+  const up = Math.max(1.2, ry * (0.90 - 0.08 * Math.max(0, arc)));
+  const dn = Math.max(1.4, ry * (1.02 + 0.10 * Math.max(0, arc)));
+  const corner = arc * Math.min(6, ry * 0.36);
+  const path = () => {
+    g.beginPath();
+    g.moveTo(cx - rx, cy + corner);
+    g.bezierCurveTo(cx - rx * 0.86, cy + corner - up * 1.08, cx - rx * 0.44, cy - up, cx, cy - up);
+    g.bezierCurveTo(cx + rx * 0.44, cy - up, cx + rx * 0.86, cy + corner - up * 1.08, cx + rx, cy + corner);
+    g.bezierCurveTo(cx + rx * 0.82, cy + corner + dn * 0.92, cx + rx * 0.38, cy + dn, cx, cy + dn);
+    g.bezierCurveTo(cx - rx * 0.38, cy + dn, cx - rx * 0.82, cy + corner + dn * 0.92, cx - rx, cy + corner);
+    g.closePath();
+  };
   g.save();
-  g.beginPath();
-  g.moveTo(cx - rx, cy - ry * 0.30 + corner);
-  g.quadraticCurveTo(cx - rx * 0.72, cy - ry * 1.04, cx, cy - ry * 0.90);
-  g.quadraticCurveTo(cx + rx * 0.72, cy - ry * 1.04, cx + rx, cy - ry * 0.30 + corner);
-  g.quadraticCurveTo(cx + rx * 0.86, cy + ry * 0.98, cx, cy + ry);
-  g.quadraticCurveTo(cx - rx * 0.86, cy + ry * 0.98, cx - rx, cy - ry * 0.30 + corner);
-  g.closePath();
-  g.fillStyle = '#3a121c'; g.fill();
-  g.save(); g.clip();
-  const ig = g.createLinearGradient(0, cy - ry, 0, cy + ry); ig.addColorStop(0, 'rgba(0,0,0,0.34)'); ig.addColorStop(1, 'rgba(255,120,90,0.16)');
-  g.fillStyle = ig; g.fillRect(cx - rx - 4, cy - ry - 6, rx * 2 + 8, ry * 2 + 12);
-  // tongue
-  g.fillStyle = '#c2525c'; g.beginPath(); g.ellipse(cx, cy + ry * 0.86, rx * 0.60, ry * 0.48, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,150,150,0.45)'; g.beginPath(); g.ellipse(cx - rx * 0.14, cy + ry * 0.76, rx * 0.22, ry * 0.15, -0.2, 0, 7); g.fill();
-  // upper teeth row
-  if (teeth > 0.05) {
-    const th = ry * 0.46 * clamp(teeth, 0.3, 1.3);
-    g.fillStyle = '#fffdf7'; g.fillRect(cx - rx * 1.05, cy - ry * 1.2, rx * 2.1, ry * 0.55 + th);
-    g.strokeStyle = 'rgba(21,18,28,0.55)'; g.lineWidth = Math.max(2, rx * 0.055);
-    const n = Math.max(3, Math.round(rx / 8));
-    for (let i = 1; i < n; i++) { const x = cx - rx + (i * 2 * rx) / n; g.beginPath(); g.moveTo(x, cy - ry * 0.6); g.lineTo(x, cy - ry * 0.65 + ry * 0.55 + th); g.stroke(); }
-    g.beginPath(); g.moveTo(cx - rx * 1.05, cy - ry * 0.65 + ry * 0.55 + th); g.lineTo(cx + rx * 1.05, cy - ry * 0.65 + ry * 0.55 + th); g.stroke();
+  path(); g.fillStyle = '#34111b'; g.fill();
+  g.save(); path(); g.clip();
+  const ig = g.createLinearGradient(0, cy - up, 0, cy + dn);
+  ig.addColorStop(0, 'rgba(0,0,0,0.42)'); ig.addColorStop(0.55, 'rgba(60,10,20,0.10)'); ig.addColorStop(1, 'rgba(255,130,100,0.20)');
+  g.fillStyle = ig; g.fillRect(cx - rx - 6, cy - up - 8, rx * 2 + 12, up + dn + 16);
+  // tongue only when the jaw is open enough to show it
+  if (dn > 7) {
+    const tg = g.createRadialGradient(cx - rx * 0.12, cy + dn * 0.72, 1, cx, cy + dn * 0.84, rx * 0.78);
+    tg.addColorStop(0, '#e2888c'); tg.addColorStop(0.62, '#c85762'); tg.addColorStop(1, '#8f323e');
+    g.fillStyle = tg; g.beginPath(); g.ellipse(cx, cy + dn * 0.96, rx * 0.58, dn * 0.44, 0, 0, 7); g.fill();
+  }
+  // upper teeth: rounded white strip under the top lip, with fine separations only on wide mouths
+  const th = ry * 0.44 * clamp(teeth, 0, 1.25);
+  if (teeth > 0.05 && th > 1.4) {
+    const top = cy - up - 2, hgt = Math.min(up * 0.68, th + 2.2), bot = top + hgt;
+    g.fillStyle = '#fffdf7';
+    g.beginPath();
+    g.moveTo(cx - rx * 1.06, top); g.lineTo(cx + rx * 1.06, top);
+    g.lineTo(cx + rx * 1.06, bot - Math.min(4, hgt * 0.30));
+    g.quadraticCurveTo(cx, bot + Math.min(3.2, hgt * 0.30), cx - rx * 1.06, bot - Math.min(4, hgt * 0.30));
+    g.closePath(); g.fill();
+    if (rx > 24 && hgt > 5) {
+      g.strokeStyle = 'rgba(21,18,28,0.36)'; g.lineWidth = Math.max(1.5, rx * 0.042);
+      const n = Math.max(3, Math.round(rx / 10));
+      for (let i = 1; i < n; i++) { const x = cx - rx + (i * 2 * rx) / n; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot - 1.5); g.stroke(); }
+    }
+    g.strokeStyle = 'rgba(21,18,28,0.34)'; g.lineWidth = Math.max(1.6, rx * 0.05);
+    g.beginPath(); g.moveTo(cx - rx, bot - 1); g.quadraticCurveTo(cx, bot + 2.2, cx + rx, bot - 1); g.stroke();
   }
   g.restore();
-  g.strokeStyle = INK; g.lineWidth = 11; g.lineJoin = 'round'; g.stroke();
+  path(); g.strokeStyle = INK; g.lineWidth = clamp(4.4 + ry * 0.44, 4.4, 11); g.lineJoin = 'round'; g.stroke();
   g.restore();
 }
 
@@ -509,7 +543,17 @@ export function drawCast(g, who, o = {}, f = 0) {
   const shake = E.shake ? Math.sin(f * 1.35) * 0.014 : 0;
   const lean = clamp(o.lean || 0, -0.3, 0.3) + shake;
   const tilt = clamp(o.tilt || 0, -0.3, 0.3) + Math.sin(f / 29 + who.length) * 0.01;
-  const bob = Math.sin(f / 21 + who.length) * 3 + (E.drop || 0) * (o.expr === 'scared' ? 14 : 0) + (E.shake ? Math.sin(f * 1.7) * 2.2 : 0);
+  const cradle = o.layout === 'cradle', sit = o.layout === 'sit';
+  const bob = cradle ? 0 : Math.sin(f / 21 + who.length) * 3 + (E.drop || 0) * (o.expr === 'scared' ? 14 : 0) + (E.shake ? Math.sin(f * 1.7) * 2.2 : 0);
+  // cradle layout: the whole child is drawn lying across the arms — head on the left, feet on the
+  // right — by rotating the normal card frame 90° inside the 900×1000 canvas (pivot kept centred
+  // so the head and the boots both stay inside the card, gentle rock driven by frame time).
+  if (cradle) {
+    g.save();
+    g.translate(450, 556); g.scale(0.93, 0.93);
+    g.rotate(-Math.PI / 2 + (o.rock || 0) + Math.sin(f / 38 + who.length) * 0.012);
+    g.translate(-450, -556);
+  }
   g.translate(450, 980 + bob); g.rotate(lean * 0.35 + tilt * 0.4); g.scale(1 + breathe, 1 - breathe * 0.6); g.translate(-450, -980);
 
   const poseName = o.pose || 'hang';
@@ -518,9 +562,9 @@ export function drawCast(g, who, o = {}, f = 0) {
   const R = (o.poseR || pose.R).slice(), L = (o.poseL || pose.L).slice();
   const holdProp = o.prop && PROPS[o.prop];
 
-  // ---- short trouser legs + cuffs + chunky boots ----
-  drawLeg(g, 450 - 62, -1, C);
-  drawLeg(g, 450 + 62, 1, C);
+  // ---- short trouser legs + cuffs + chunky boots (seated actors push thighs forward) ----
+  if (sit) { drawSeatLeg(g, 450 - 64, -1, C); drawSeatLeg(g, 450 + 64, 1, C); }
+  else { drawLeg(g, 450 - 62, -1, C); drawLeg(g, 450 + 62, 1, C); }
 
   // ---- raised arms go behind the torso/head ----
   const raisedR = R[1] < 440, raisedL = L[1] < 440;
@@ -773,8 +817,8 @@ export function drawCast(g, who, o = {}, f = 0) {
   if (!raisedL) HLp = drawArm(g, SHOULDER_L, L, C, 'L', { eb });
 
   // ---- head (local frame: centre 450,216 radius 108 → scaled to HR = 124 at global y = 232) ----
-  const HYc = 236, HR = 128, HS = HR / 108;
-  g.save(); g.translate(450, HYc); g.rotate(tilt * 0.9); g.scale(HS, HS); g.translate(-450, -216);
+  const HYc = 236 + (o.headDy || 0), HR = 128, HS = HR / 108;
+  g.save(); g.translate(450, HYc); g.rotate(tilt * 0.9 + (o.headTilt || 0)); g.scale(HS, HS); g.translate(-450, -216);
   const HX = 450, HY = 216, HRr = 108;
   // hood behind the head for the stranger (with volume shading)
   if (who === 'stranger') {
@@ -1031,8 +1075,9 @@ export function drawCast(g, who, o = {}, f = 0) {
     const side = o.propSide || 'R';
     const H = side === 'R' ? HRp : HLp;
     const sc = (o.propScale || 1.0) * (o.propK === undefined ? 1 : o.propK);
-    PROPS[o.prop](g, H, sc);
+    PROPS[o.prop](g, H, sc, o);
   }
+  if (cradle) g.restore();
   g.restore();
   return { R: [HRp[0], HRp[1]], L: [HLp[0], HLp[1]] };
 }

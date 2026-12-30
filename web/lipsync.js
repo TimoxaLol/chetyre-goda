@@ -1,8 +1,9 @@
-// «2196» syllable lip-sync: mouth shape (jaw opening, lip width, teeth) per frame from word timings.
-// Only voiced ON-SCREEN dialogue lines (TALK_LINES in shots2196.js) animate the lips; narration
+// «Четыре года» syllable lip-sync: mouth shape (jaw opening, lip width, teeth) per frame from word
+// timings. ONLY voiced on-screen quoted lines (TALK_LINES in shots.js) animate the lips; narration
 // keeps every mouth closed. Each word is split into syllables (onset + vowel + coda); inside a
 // syllable the jaw rises on the consonant onset to the vowel's own articulation, holds on the
-// vowel nucleus and closes on the coda, so the mouth visibly reads syllable by syllable.
+// vowel nucleus and closes on the coda, so the mouth reads syllable by syllable with natural
+// co-articulation (lip width eases from the previous syllable into this one).
 import { WORDS } from './words.js';
 import { TALK_LINES } from './shots.js';
 import { clamp, smooth, lerp } from './base.js';
@@ -10,11 +11,11 @@ import { clamp, smooth, lerp } from './base.js';
 const VOWELS = 'аеёиоуыэюя';
 // vowel → [jaw open 0..1, lip width 0=puckered .. 1=spread, upper teeth visibility 0..1]
 const SHAPE = {
-  'а': [0.98, 0.60, 0.72], 'я': [0.92, 0.56, 0.72],
-  'э': [0.74, 0.92, 0.62], 'е': [0.62, 0.84, 0.62],
-  'о': [0.84, 0.14, 0.08], 'ё': [0.80, 0.14, 0.08],
-  'у': [0.58, 0.06, 0.04], 'ю': [0.56, 0.08, 0.04],
-  'и': [0.44, 1.00, 0.92], 'ы': [0.48, 0.70, 0.78],
+  'а': [1.00, 0.58, 0.58], 'я': [0.94, 0.55, 0.58],
+  'э': [0.76, 0.92, 0.72], 'е': [0.62, 0.84, 0.66],
+  'о': [0.84, 0.20, 0.06], 'ё': [0.80, 0.20, 0.06],
+  'у': [0.58, 0.10, 0.02], 'ю': [0.56, 0.12, 0.02],
+  'и': [0.48, 1.00, 0.86], 'ы': [0.48, 0.66, 0.72],
 };
 
 // Split a word into syllables [{on, v, coda, len}] (letters only; punctuation dropped).
@@ -32,7 +33,7 @@ export function syllabify(raw) {
       on = '';
     } else on += ch;
   }
-  if (!out.length) return [{ on: s, v: '', coda: '', len: s.length }]; // consonant-only ("в", "к", "2196-й")
+  if (!out.length) return [{ on: s, v: '', coda: '', len: s.length }]; // consonant-only ("в", "к")
   return out;
 }
 
@@ -60,34 +61,35 @@ function sampleWord(w, sec) {
   const prevS = j > 0 ? syl[j - 1] : null;
   if (!s.v) {
     // consonant-only word: lips barely part
-    const o = 0.12 + 0.05 * Math.sin(Math.PI * u);
-    return { open: o, wide: 0.45, teeth: 0.15 };
+    const o = 0.10 + 0.06 * Math.sin(Math.PI * u);
+    return { open: o, wide: 0.42, teeth: 0.12, round: 0.58 };
   }
   const [vo, vw, vt] = SHAPE[s.v] || [0.5, 0.5, 0.3];
   const v0 = s.on ? 0.30 : 0.0;   // onset consonants: jaw travels up to the vowel
   const v1 = s.coda ? 0.72 : 0.94; // coda consonants: jaw closes again
   let amp;
-  if (u < v0) amp = lerp(0.10, 1, smooth(u / v0));
+  if (u < v0) amp = lerp(0.08, 1, smooth(u / v0));
   else if (u <= v1) amp = 0.94 + 0.06 * Math.sin(Math.PI * (u - v0) / Math.max(1e-4, v1 - v0));
-  else amp = lerp(1, 0.08, smooth((u - v1) / Math.max(1e-4, 1 - v1)));
+  else amp = lerp(1, 0.06, smooth((u - v1) / Math.max(1e-4, 1 - v1)));
   // word edges close smoothly toward the closed mouth so consecutive words don't pop
-  const edge = smooth(Math.min(k, 1 - k) / 0.10);
-  const open = Math.max(0, (0.08 + (vo * amp - 0.08)) * edge);
-  // lip width eases from the previous syllable over the first 22% of this one
-  let wide = vw;
-  if (prevS && prevS.v) wide = lerp(SHAPE[prevS.v]?.[1] ?? vw, vw, smooth(u / 0.22));
-  return { open: clamp(open, 0, 1), wide: clamp(wide, 0, 1), teeth: vt };
+  const edge = smooth(Math.min(k, 1 - k) / 0.09 + 0.06);
+  const open = Math.max(0, (0.06 + (vo * amp - 0.06)) * edge);
+  // lip width eases from the previous syllable over the first 24% of this one
+  let wide = vw, prevW = vw;
+  if (prevS) prevW = prevS.v ? (SHAPE[prevS.v]?.[1] ?? vw) : 0.42;
+  wide = lerp(prevW, vw, smooth(u / 0.24));
+  return { open: clamp(open, 0, 1), wide: clamp(wide, 0, 1), teeth: vt, round: 1 - wide };
 }
 
-// Returns { open, wide, teeth } — open=0 when this character is not speaking on screen right now.
+// Returns { open, wide, teeth, round } — open=0 when this character is not speaking on screen now.
 export function talkShape(who, sec) {
   for (const [a, b, sp] of TALK_LINES) {
     if (sp !== who) continue;
-    if (sec < WORDS[a].s - 0.05 || sec > WORDS[b].e + 0.05) continue;
-    let hit = null, best = 0.06;
+    if (sec < WORDS[a].s - 0.06 || sec > WORDS[b].e + 0.06) continue;
+    let hit = null, best = 0.07;
     for (let i = a; i <= b; i++) {
       const w = WORDS[i];
-      const pad = 0.025;
+      const pad = 0.02;
       if (sec >= w.s - pad && sec <= w.e + pad) {
         const sh = sampleWord(w, sec);
         if (sh) return sh;
@@ -98,9 +100,9 @@ export function talkShape(who, sec) {
     }
     if (hit) {
       const sh = sampleWord(hit, sec < hit.s ? hit.s : hit.e);
-      if (sh) return { open: Math.min(sh.open, 0.10), wide: sh.wide, teeth: sh.teeth * 0.5 };
+      if (sh) return { open: Math.min(sh.open, 0.08), wide: sh.wide, teeth: sh.teeth * 0.4, round: 1 - sh.wide };
     }
-    return { open: 0, wide: 0.5, teeth: 0 };
+    return { open: 0, wide: 0.5, teeth: 0, round: 0.5 };
   }
-  return { open: 0, wide: 0.5, teeth: 0 };
+  return { open: 0, wide: 0.5, teeth: 0, round: 0.5 };
 }

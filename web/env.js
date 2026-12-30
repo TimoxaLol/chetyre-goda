@@ -84,8 +84,14 @@ export function tuneEnvIntensity(root) {
       seen.add(m);
       if (m.userData.envTuned) continue;
       m.userData.envTuned = true;
-      const metal = m.metalness || 0;
-      m.envMapIntensity = metal >= 0.4 ? 0.95 : 0.28;
+      const metal = m.metalness || 0, rough = m.roughness ?? 1, cur = m.envMapIntensity || 0;
+      // glass, wet stone, polished metal and varnished wood keep (or get) strong IBL reflections;
+      // matte plaster, cloth and paper only get a quiet fill so the direct-lit look stays crisp.
+      if (metal >= 0.4) m.envMapIntensity = Math.max(cur, 0.95);
+      else if (rough <= 0.16) m.envMapIntensity = Math.max(cur, 1.5);
+      else if (rough <= 0.34) m.envMapIntensity = Math.max(cur, 0.95);
+      else if (rough <= 0.5) m.envMapIntensity = Math.max(cur, 0.6);
+      else m.envMapIntensity = Math.min(cur || 0.28, 0.3);
     }
   });
 }

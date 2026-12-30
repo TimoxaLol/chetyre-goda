@@ -47,11 +47,12 @@ export function makeTunnel() {
   const ringMat2 = std2('#8a5ad8');
   const goldB = basic('#ffd27a'), cyanB = basic('#86e6ff');
   const rings = [];
-  const ringZ = [-1.2, -4.0, -6.8, -9.6, -12.4, -14.8];
+  const ringZ = [-1.2, -2.6, -4.0, -5.4, -6.8, -8.2, -9.6, -11.0, -12.4, -13.6, -14.8];
   ringZ.forEach((z, i) => {
     const rg = new THREE.Group();
     const rad = 1.45 + (i % 3) * 0.28;
     const tor = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.085, 10, 56), i % 2 ? ringMat : ringMat2); rg.add(tor);
+    const tor3 = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.06, 0.022, 8, 56), i % 2 ? cyanB : goldB); rg.add(tor3);
     const tor2 = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.74, 0.03, 8, 44), i % 2 ? goldB : cyanB); rg.add(tor2);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const tick = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.22, 0.055), k % 3 === 0 ? goldB : cyanB); tick.position.set(Math.cos(a) * (rad - 0.2), Math.sin(a) * (rad - 0.2), 0); tick.rotation.z = a - Math.PI / 2; rg.add(tick); }
     // clock face plate behind the hands
@@ -97,6 +98,11 @@ export function makeTunnel() {
   const streaks = new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({ color: '#a8e4ff', transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   streaks.frustumCulled = false; g.add(streaks);
 
+  // ---- corridor floor & ceiling luminous lines for depth (static, fade into distance) ----
+  for (const s of [-1, 1]) for (const off of [0.55, 1.05, 1.55]) {
+    const x = s * off + (off > 1 ? s * 0.6 : 0), y = -1.55 - (off > 1 ? 0.3 : 0);
+    for (const yy of [y, -y - 0.2]) { const ln = box(0.035, 0.035, 20, basic(off < 0.8 ? '#9a7aff' : '#5fa8e8')); ln.position.set(x, yy, -5.8); ln.material.transparent = true; ln.material.opacity = off < 0.8 ? 0.62 : 0.34; g.add(ln); }
+  }
   // ---- drifting sparkles ----
   const NSP = 90;
   const sparkMat = basic('#ffe9b0');

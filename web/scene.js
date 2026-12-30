@@ -189,16 +189,18 @@ const tmpV = new THREE.Vector3();
 // Acting helpers: pose / expression / look keys are blended over a short ease window so hands,
 // held props and faces never teleport between keys (syllable lip-sync lives in lipsync.js).
 function poseAt(keys, sec, fallbackName, win = 0.28) {
-  if (!Array.isArray(keys) || !keys.length) { const p = POSE[fallbackName] || POSE.hang; return { name: fallbackName, R: p.R, L: p.L }; }
+  // pose channels: R/L hand anchors + optional bottle rotation (rot), head tilt (h) and head lift (dy)
+  const full = (name) => { const p = POSE[name] || POSE.hang; return { name, R: p.R, L: p.L, rot: p.rot ?? -0.16, h: p.h ?? 0, dy: p.dy ?? 0 }; };
+  if (!Array.isArray(keys) || !keys.length) return full(fallbackName);
   let idx = -1; for (let i = 0; i < keys.length; i++) if (sec >= keys[i][0]) idx = i;
-  if (idx < 0) { const n = keys[0][1]; const p = POSE[n] || POSE.hang; return { name: n, R: p.R, L: p.L }; }
-  const n = keys[idx][1], p = POSE[n] || POSE.hang;
-  if (idx === 0) return { name: n, R: p.R, L: p.L };
-  const pn = keys[idx - 1][1], pp = POSE[pn] || POSE.hang, t = keys[idx][0];
+  if (idx < 0) return full(keys[0][1]);
+  const cur = full(keys[idx][1]);
+  if (idx === 0) return cur;
+  const prev = full(keys[idx - 1][1]), t = keys[idx][0];
   const k = smooth(clamp((sec - t) / win));
-  if (k >= 1) return { name: n, R: p.R, L: p.L };
+  if (k >= 1) return cur;
   const mix = (A, B) => [lerp(A[0], B[0], k), lerp(A[1], B[1], k)];
-  return { name: n, R: mix(pp.R, p.R), L: mix(pp.L, p.L) };
+  return { name: cur.name, R: mix(prev.R, cur.R), L: mix(prev.L, cur.L), rot: lerp(prev.rot, cur.rot, k), h: lerp(prev.h, cur.h, k), dy: lerp(prev.dy, cur.dy, k) };
 }
 function exprAt(keys, sec, fallback, win = 0.26) {
   if (!Array.isArray(keys) || !keys.length) return EXPR[fallback] || EXPR.neutral;
@@ -245,6 +247,7 @@ function placeActors(shot, sec, f, camPos) {
     const tk = talkShape(c.who, sec);
     const st = {
       pose: ps.name, poseR: ps.R, poseL: ps.L, exprObj, look, prop, propSide,
+      layout: c.layout || 'normal', propRot: ps.rot, headTilt: ps.h, headDy: ps.dy,
       talk: tk.open, talkW: tk.wide, talkTeeth: tk.teeth,
       blink: !!blinkAt(f, (c.who.charCodeAt(0) + c.who.length + i * 7) % 19),
       lean: (c.lean || 0) + Math.sin(sec * 1.4 + i * 1.7) * 0.016,
