@@ -472,7 +472,7 @@ export function makeHome() {
   tvGrp.position.set(1.25, 0, -2.62); g.add(tvGrp);
 
   // ---- sofa ----
-  const sofaM = canvasMat('home_sofa', 256, 256, fabricTex('sofa'), { rx: 2, ry: 2, roughness: 0.95, normalStrength: 1.6, env: 0.2 });
+  const sofaM = canvasMat('home_sofa', 256, 256, fabricTex('sofa'), { rx: 2, ry: 2, roughness: 0.95, normalStrength: 1.6, env: 0.2, roughMap: false });
   const sofa = grp();
   const sBase = box(2.1, 0.34, 0.92, sofaM); sBase.position.set(0, 0.3, 0); sofa.add(sBase);
   const sBack = box(2.1, 0.9, 0.24, sofaM); sBack.position.set(0, 0.9, -0.36); sBack.rotation.x = -0.1; sofa.add(sBack);
@@ -494,7 +494,7 @@ export function makeHome() {
   const sickPil = sph(0.2, 14, 10, std('#f2eee2', 0.9)); sickPil.scale.set(1.1, 0.85, 0.45); sickPil.position.set(-1.88, 0.84, -2.2); sickPil.rotation.z = -0.35; sickPil.visible = false; g.add(sickPil);
 
   // ---- grandpa's armchair ----
-  const armM = canvasMat('home_armchair', 256, 256, fabricTex('arm'), { rx: 2, ry: 2, roughness: 0.9, normalStrength: 1.4, env: 0.25 });
+  const armM = canvasMat('home_armchair', 256, 256, fabricTex('arm'), { rx: 2, ry: 2, roughness: 0.95, normalStrength: 1.1, env: 0.2, roughMap: false });
   const chair = grp();
   const chBase = box(0.95, 0.36, 0.86, armM); chBase.position.set(0, 0.3, 0); chair.add(chBase);
   const chBack = box(0.95, 1.12, 0.22, armM); chBack.position.set(0, 0.86, -0.34); chBack.rotation.x = -0.14; chair.add(chBack);
