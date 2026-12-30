@@ -152,9 +152,10 @@ export const POSE = {
   // drinking from the bottle: right hand lifts the neck to the mouth, bottle tips (rot -0.80),
   // the head tilts back a little and lifts (h, dy); optional channels default to rot -0.16, h/dy 0.
   sip:   { R: [560, 428], L: [322, 642], rot: -0.80, h: -0.15, dy: -6 },
-  // cradling the child: both hands under the baby (screen-left under the head/back, right under the feet)
-  cradle:{ R: [560, 662], L: [338, 664], h: 0.03 },
-  cradleR:{ R: [548, 654], L: [350, 660], h: 0.05 },
+  // cradling the child: the mother's own hands sit hidden under the baby; the visible supporting
+  // hands (one on the back, one at the feet) are drawn by drawCast as an overlay on the cradle card
+  cradle:{ R: [520, 610], L: [400, 600], h: 0.03 },
+  cradleR:{ R: [512, 604], L: [410, 598], h: 0.05 },
 };
 
 // mitten hand with a thumb (draw in the forearm frame: +x points away from the elbow)
@@ -177,6 +178,37 @@ function drawMitten(g, x, y, ang, col, thumbSide) {
   g.beginPath(); g.moveTo(10, 2); g.lineTo(21, 2); g.stroke();
   g.beginPath(); g.moveTo(8, 11); g.lineTo(17, 11); g.stroke();
   g.fillStyle = 'rgba(255,255,255,0.34)'; g.beginPath(); g.ellipse(-9, -10, 9, 4.6, -0.5, 0, 7); g.fill();
+  g.restore();
+}
+
+// adult supporting hand (mother's white mitten with a red cardigan cuff) used by the cradle
+// overlay: palm centre (x,y), fingers point along ang; drawn in the current canvas frame
+function cradleHand(g, x, y, ang, s = 1) {
+  const SK = '#fffdf7', CUFF = '#92332e';
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  // forearm cuff coming from below/behind the baby
+  g.fillStyle = INK; rr(g, -88, -40, 56, 80, 16); g.fill();
+  const cg = g.createLinearGradient(0, -34, 0, 34); cg.addColorStop(0, shade(CUFF, 0.34)); cg.addColorStop(0.5, CUFF); cg.addColorStop(1, shade(CUFF, -0.36));
+  g.fillStyle = cg; rr(g, -81, -32, 43, 64, 12); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 4; g.beginPath(); g.moveTo(-69, -23); g.lineTo(-69, 23); g.stroke();
+  // four fingers curled over the child's back / feet
+  for (let i = 0; i < 4; i++) {
+    const fy = -27 + i * 18, fxx = 72 - Math.abs(i - 1.5) * 7;
+    g.fillStyle = INK; capsule(g, [22, fy], [fxx, fy * 1.06], 15.5, 14); g.fill();
+    const fg = g.createLinearGradient(0, fy - 10, 0, fy + 10); fg.addColorStop(0, shade(SK, 0.02)); fg.addColorStop(0.6, SK); fg.addColorStop(1, '#d6c4b2');
+    g.fillStyle = fg; capsule(g, [24, fy], [fxx - 3, fy * 1.06], 10, 8.8); g.fill();
+  }
+  // thumb on the near side
+  g.fillStyle = INK; capsule(g, [4, 34], [36, 62], 15, 13); g.fill();
+  g.fillStyle = SK; capsule(g, [6, 35], [33, 57], 9.6, 8.2); g.fill();
+  // palm over the finger roots
+  g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, 50, 44, 0, 0, 7); g.fill();
+  const pg = g.createLinearGradient(-28, -32, 28, 32); pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, SK); pg.addColorStop(1, '#d8c6b4');
+  g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, 42, 36, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(21,18,28,0.34)'; g.lineWidth = 4;
+  for (const ky of [-18, 0, 18]) { g.beginPath(); g.moveTo(24, ky); g.lineTo(35, ky); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.ellipse(-12, -12, 13, 7, -0.5, 0, 7); g.fill();
   g.restore();
 }
 
@@ -1076,6 +1108,12 @@ export function drawCast(g, who, o = {}, f = 0) {
     const H = side === 'R' ? HRp : HLp;
     const sc = (o.propScale || 1.0) * (o.propK === undefined ? 1 : o.propK);
     PROPS[o.prop](g, H, sc, o);
+  }
+  // cradle: the mother's supporting hands on top of the baby — one on the back (under the
+  // torso, fingers curling up over the sweater), one at the feet (cupping the boots)
+  if (cradle) {
+    cradleHand(g, 258, 652, 0, 0.95);
+    cradleHand(g, 450, 932, -Math.PI / 2, 0.70);
   }
   if (cradle) g.restore();
   g.restore();

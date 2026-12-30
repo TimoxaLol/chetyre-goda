@@ -89,9 +89,9 @@ export function tuneEnvIntensity(root) {
       // matte plaster, cloth and paper only get a quiet fill so the direct-lit look stays crisp.
       if (metal >= 0.4) m.envMapIntensity = Math.max(cur, 0.95);
       else if (rough <= 0.16) m.envMapIntensity = Math.max(cur, 1.5);
-      else if (rough <= 0.34) m.envMapIntensity = Math.max(cur, 0.95);
-      else if (rough <= 0.5) m.envMapIntensity = Math.max(cur, 0.6);
-      else m.envMapIntensity = Math.min(cur || 0.28, 0.3);
+      else if (rough <= 0.30) m.envMapIntensity = Math.max(cur, 0.9);
+      else if (rough <= 0.45) m.envMapIntensity = Math.max(cur, 0.4);
+      else m.envMapIntensity = Math.min(cur || 0.06, 0.07);
     }
   });
 }

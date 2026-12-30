@@ -419,13 +419,13 @@ export function makeWedding() {
   for (let i = 0; i < 3; i++) { const gl = tumbler({ r: 0.036, h: 0.15, liquid: i % 2 ? '#c84a5a' : '#e8b050', fill: 0.55 - i * 0.08 }); gl.position.set(-0.1 + i * 0.17, 0.79, -0.36 + (i % 2) * 0.07); fgTable.add(gl); }
   const carafe = grp(); const crBody = cyl(0.06, 0.075, 0.17, 18, glassMat('#e8f4f6', 0.3, 0.03, 0.2)); crBody.position.y = 0.085; carafe.add(crBody); const crNeck = cyl(0.03, 0.05, 0.08, 14, glassMat('#e8f4f6', 0.3, 0.03, 0.2)); crNeck.position.y = 0.2; carafe.add(crNeck); const crWater = cyl(0.058, 0.07, 0.09, 14, std('#d2e8ea', 0.1, 0, { transparent: true, opacity: 0.45 })); crWater.position.y = 0.06; carafe.add(crWater); carafe.position.set(-0.62, 0.79, -0.38); fgTable.add(carafe);
   // foreground flower vase + candle pair
-  const fgVase = grp(); const fvBody = cyl(0.075, 0.05, 0.22, 18, glassMat('#e8f4f6', 0.34, 0.03, 0.2)); fvBody.position.y = 0.11; fgVase.add(fvBody); const fvQ = flowerSpray({ n: 10, h: 0.3, spread: 0.2, cols: flCols, leafCol: '#4a7a4a', seed: 6901, size: 0.055, petals: 6 }); fvQ.position.y = 0.2; fgVase.add(fvQ); fgVase.position.set(-0.34, 0.79, -0.5); fgTable.add(fgVase);
+  // low centrepiece so the foreground flowers never hide the actors behind them
+  const fgVase = grp(); const fvBody = cyl(0.085, 0.065, 0.035, 20, goldM); fvBody.position.y = 0.018; fgVase.add(fvBody); const fvIn = cyl(0.07, 0.06, 0.012, 20, std('#8a2a22', 0.5)); fvIn.position.y = 0.038; fgVase.add(fvIn); const fvQ = flowerSpray({ n: 5, h: 0.07, spread: 0.075, cols: flCols, leafCol: '#4a7a4a', seed: 6901, size: 0.034, petals: 6 }); fvQ.position.y = 0.02; fgVase.add(fvQ); fgVase.position.set(-0.34, 0.79, -0.44); fgTable.add(fgVase);
   const fgCandles = [];
   for (const [cx, cz, hh] of [[-0.58, 0.02, 0.17], [0.08, -0.52, 0.22]]) {
     const hol = grp(); const hb = cyl(0.055, 0.065, 0.02, 16, goldM); hol.add(hb); const hs = cyl(0.02, 0.03, 0.07, 10, goldM); hs.position.y = 0.045; hol.add(hs); const hc = cyl(0.04, 0.03, 0.025, 12, goldM); hc.position.y = 0.09; hol.add(hc);
     const c = cyl(0.032, 0.036, hh, 14, std('#f6e6c8', 0.6)); c.position.y = 0.1 + hh / 2; hol.add(c);
     const fl = sph(0.028, 10, 8, basic('#ffe2a4')); fl.scale.set(1, 1.9, 1); fl.position.y = 0.1 + hh + 0.035; hol.add(fl); fgCandles.push(fl);
-    const gl = gplane(0.34, 0.34, (() => { const [c2, g2] = cvs(64, 64); const gr = g2.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,210,130,0.55)'); gr.addColorStop(1, 'rgba(255,180,90,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); return c2; })()); gl.position.y = 0.1 + hh + 0.03; gl.position.z = -0.02; hol.add(gl);
     hol.position.set(cx, 0.79, cz); fgTable.add(hol);
   }
   // the bottle: dark green glass, cork sealed, label, standing in the corner of the table
